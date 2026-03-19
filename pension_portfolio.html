@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>연금계좌 포트폴리오</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --border: rgba(255,255,255,0.07);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --gain: #34d399;
+    --gain-bg: rgba(52,211,153,0.08);
+    --loss: #f87171;
+    --loss-bg: rgba(248,113,113,0.08);
+    --accent: #60a5fa;
+    --accent2: #a78bfa;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    padding: 24px 20px 60px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+  .header-left p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .badge {
+    font-size: 11px;
+    background: rgba(96,165,250,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(96,165,250,0.2);
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Summary cards */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .summary-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .summary-card .label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+  }
+  .summary-card .value {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: -0.5px;
+  }
+  .summary-card .sub {
+    font-size: 11px;
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .gain-val { color: var(--gain); }
+  .loss-val { color: var(--loss); }
+  .neutral-val { color: var(--accent); }
+
+  /* Filter tabs */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 99px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.15s;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    background: rgba(96,165,250,0.12);
+    border-color: rgba(96,165,250,0.3);
+    color: var(--accent);
+  }
+
+  /* Sort bar */
+  .sort-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .sort-label { font-size: 11px; color: var(--muted); }
+  .sort-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.15s;
+  }
+  .sort-btn.active { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Holdings grid */
+  .holdings { display: flex; flex-direction: column; gap: 8px; }
+
+  .holding-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 16px;
+    align-items: center;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .holding-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    border-radius: 3px 0 0 3px;
+  }
+  .holding-card.gain::before { background: var(--gain); }
+  .holding-card.loss::before { background: var(--loss); }
+  .holding-card.flat::before { background: var(--muted); }
+  .holding-card:hover { border-color: rgba(255,255,255,0.14); background: var(--bg3); }
+
+  .holding-card.expanded { background: var(--bg3); border-color: rgba(255,255,255,0.12); }
+
+  .holding-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .holding-qty {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .holding-right { text-align: right; }
+  .holding-price {
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: -0.3px;
+  }
+  .holding-change {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    margin-top: 2px;
+  }
+
+  /* expanded detail */
+  .holding-detail {
+    grid-column: 1 / -1;
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+  .holding-card.expanded .holding-detail { display: grid; }
+  .detail-item .d-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .detail-item .d-value { font-size: 13px; font-family: 'DM Mono', monospace; font-weight: 500; }
+
+  /* bar */
+  .bar-wrap {
+    grid-column: 1 / -1;
+    display: none;
+    margin-top: 8px;
+  }
+  .holding-card.expanded .bar-wrap { display: block; }
+  .bar-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .bar-label { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: right; font-family: 'DM Mono', monospace; }
+
+  /* chart section */
+  .chart-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 24px;
+  }
+  .chart-title { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 16px; }
+  .chart-bars { display: flex; flex-direction: column; gap: 8px; }
+  .chart-row { display: flex; align-items: center; gap: 10px; }
+  .chart-name { font-size: 11px; color: var(--muted); width: 160px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chart-bar-wrap { flex: 1; height: 18px; background: var(--bg3); border-radius: 3px; overflow: hidden; position: relative; }
+  .chart-bar { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 10px; font-family: 'DM Mono', monospace; white-space: nowrap; min-width: 2px; transition: width 0.5s ease; }
+  .chart-val { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); width: 52px; text-align: right; flex-shrink: 0; }
+
+  @media (max-width: 480px) {
+    .holding-detail { grid-template-columns: repeat(2, 1fr); }
+    .chart-name { width: 110px; font-size: 10px; }
+    .summary-card .value { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>연금계좌 포트폴리오</h1>
+    <p id="update-time"></p>
+  </div>
+  <span class="badge">IRP / 연금저축</span>
+</div>
+
+<div class="summary" id="summary"></div>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="setFilter('all',this)">전체</button>
+  <button class="filter-btn" onclick="setFilter('gain',this)">수익</button>
+  <button class="filter-btn" onclick="setFilter('loss',this)">손실</button>
+</div>
+
+<div class="sort-bar">
+  <span class="sort-label">정렬</span>
+  <button class="sort-btn active" onclick="setSort('eval',this)">평가금액</button>
+  <button class="sort-btn" onclick="setSort('pnl_pct',this)">손익률</button>
+  <button class="sort-btn" onclick="setSort('pnl_abs',this)">손익금액</button>
+  <button class="sort-btn" onclick="setSort('name',this)">이름순</button>
+</div>
+
+<div class="holdings" id="holdings"></div>
+
+<div class="chart-section">
+  <div class="chart-title">손익률 비교 (%)</div>
+  <div class="chart-bars" id="chart-bars"></div>
+</div>
+
+<script>
+const raw = [
+  {name:'TIME 코리아밸류업액티브', qty:471, avg:22321, cur:23165, pnl:397510, pnlPct:3.78, cost:10513205, eval:10910715},
+  {name:'TIME 미국S&P500액티브', qty:307, avg:29367, cur:28890, pnl:-146635, pnlPct:-1.63, cost:9015865, eval:8869230},
+  {name:'TIME 미국나스닥100액티브', qty:176, avg:38176, cur:38330, pnl:26960, pnlPct:0.40, cost:6719120, eval:6746080},
+  {name:'TIGER 글로벌AI전력인프라액티브', qty:284, avg:20300, cur:23370, pnl:871671, pnlPct:15.12, cost:5765409, eval:6637080},
+  {name:'KoAct 글로벌AI&로봇액티브', qty:261, avg:21649, cur:24775, pnl:815679, pnlPct:14.44, cost:5650596, eval:6466275},
+  {name:'TIME 미국나스닥100채권혼합50액티브', qty:460, avg:11843, cur:11915, pnl:32978, pnlPct:0.61, cost:5447922, eval:5480900},
+  {name:'SOL 팔란티어커버드콜OTM채권혼합', qty:462, avg:9054, cur:9185, pnl:60231, pnlPct:1.44, cost:4183239, eval:4243470},
+  {name:'HANARO 원자력iSelect', qty:73, avg:54732, cur:67605, pnl:939710, pnlPct:23.52, cost:3995455, eval:4935165},
+  {name:'TIME 글로벌탑픽액티브', qty:352, avg:11127, cur:11275, pnl:51830, pnlPct:1.32, cost:3916970, eval:3968800},
+  {name:'TIGER 코스닥150', qty:216, avg:17189, cur:20090, pnl:626446, pnlPct:16.87, cost:3712994, eval:4339440},
+  {name:'KODEX 미국나스닥100데일리커버드콜OTM', qty:341, avg:9826, cur:9950, pnl:42260, pnlPct:1.26, cost:3350690, eval:3392950},
+  {name:'KODEX 미국S&P500데일리커버드콜OTM', qty:343, avg:9683, cur:9715, pnl:10725, pnlPct:0.32, cost:3321520, eval:3332245},
+  {name:'TIME 차이나AI테크액티브', qty:200, avg:15645, cur:16380, pnl:147000, pnlPct:4.70, cost:3129000, eval:3276000},
+  {name:'TIGER K방산&우주', qty:38, avg:51555, cur:47840, pnl:-141170, pnlPct:-7.21, cost:1959090, eval:1817920},
+  {name:'TIGER 구리실물', qty:122, avg:15776, cur:15700, pnl:-9311, pnlPct:-0.48, cost:1924711, eval:1915400},
+  {name:'KoAct 코스닥액티브', qty:125, avg:13593, cur:12900, pnl:-86660, pnlPct:-5.10, cost:1699160, eval:1612500},
+  {name:'PLUS 미국양자컴퓨팅TOP10', qty:68, avg:15894, cur:14110, pnl:-121347, pnlPct:-11.23, cost:1080827, eval:959480},
+  {name:'ACE 엔비디아밸류체인액티브', qty:58, avg:17104, cur:17835, pnl:42390, pnlPct:4.27, cost:992040, eval:1034430},
+];
+
+let sortKey = 'eval';
+let filterMode = 'all';
+let expandedIdx = null;
+
+const fmt = n => Math.abs(n) >= 1e8
+  ? (n/1e8).toFixed(2)+'억'
+  : Math.abs(n) >= 1e4
+    ? (n/1e4).toFixed(0)+'만'
+    : n.toLocaleString('ko-KR');
+
+const fmtFull = n => n.toLocaleString('ko-KR');
+
+function fmtWon(n) {
+  if (Math.abs(n) >= 1e8) return (n/1e8).toFixed(2)+'억원';
+  if (Math.abs(n) >= 1e4) return (n/1e4).toFixed(0)+'만원';
+  return n.toLocaleString('ko-KR')+'원';
+}
+
+function renderSummary() {
+  const totalCost = raw.reduce((s,r)=>s+r.cost,0);
+  const totalEval = raw.reduce((s,r)=>s+r.eval,0);
+  const totalPnl = totalEval - totalCost;
+  const totalPct = totalPnl/totalCost*100;
+  const gainCount = raw.filter(r=>r.pnl>0).length;
+  const lossCount = raw.filter(r=>r.pnl<0).length;
+
+  document.getElementById('summary').innerHTML = `
+    <div class="summary-card">
+      <div class="label">총 평가금액</div>
+      <div class="value neutral-val">${fmtWon(totalEval)}</div>
+      <div class="sub" style="color:var(--muted)">매입 ${fmtWon(totalCost)}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">총 평가손익</div>
+      <div class="value ${totalPnl>=0?'gain-val':'loss-val'}">${totalPnl>=0?'+':''}${fmtWon(totalPnl)}</div>
+      <div class="sub ${totalPnl>=0?'gain-val':'loss-val'}">${totalPct>=0?'+':''}${totalPct.toFixed(2)}%</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">종목 수</div>
+      <div class="value" style="color:#fff">${raw.length}개</div>
+      <div class="sub" style="color:var(--muted)">수익 ${gainCount} / 손실 ${lossCount}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">최고 수익률</div>
+      <div class="value gain-val">+${Math.max(...raw.map(r=>r.pnlPct)).toFixed(2)}%</div>
+      <div class="sub" style="color:var(--muted)">${raw.find(r=>r.pnlPct===Math.max(...raw.map(x=>x.pnlPct))).name.split(' ')[0]}</div>
+    </div>
+  `;
+}
+
+function getSorted() {
+  let data = [...raw];
+  if (filterMode === 'gain') data = data.filter(r=>r.pnl>0);
+  if (filterMode === 'loss') data = data.filter(r=>r.pnl<0);
+  if (sortKey === 'eval') data.sort((a,b)=>b.eval-a.eval);
+  if (sortKey === 'pnl_pct') data.sort((a,b)=>b.pnlPct-a.pnlPct);
+  if (sortKey === 'pnl_abs') data.sort((a,b)=>b.pnl-a.pnl);
+  if (sortKey === 'name') data.sort((a,b)=>a.name.localeCompare(b.name));
+  return data;
+}
+
+function renderHoldings() {
+  const data = getSorted();
+  const maxEval = Math.max(...raw.map(r=>r.eval));
+  const container = document.getElementById('holdings');
+  container.innerHTML = '';
+
+  data.forEach((r, i) => {
+    const cls = r.pnl > 0 ? 'gain' : r.pnl < 0 ? 'loss' : 'flat';
+    const isExpanded = expandedIdx === r.name;
+    const barW = (r.eval / maxEval * 100).toFixed(1);
+    const barColor = r.pnl >= 0 ? 'var(--gain)' : 'var(--loss)';
+
+    const div = document.createElement('div');
+    div.className = `holding-card ${cls}${isExpanded?' expanded':''}`;
+    div.innerHTML = `
+      <div class="holding-info">
+        <div class="holding-name">${r.name}</div>
+        <div class="holding-qty">${r.qty}주 · 평균 ${fmtFull(r.avg)}원</div>
+      </div>
+      <div class="holding-right">
+        <div class="holding-price" style="color:${r.pnl>=0?'var(--gain)':'var(--loss)'}">${fmtFull(r.cur)}원</div>
+        <div class="holding-change" style="color:${r.pnl>=0?'var(--gain)':'var(--loss)'}">${r.pnlPct>=0?'+':''}${r.pnlPct.toFixed(2)}%</div>
+      </div>
+      <div class="holding-detail">
+        <div class="detail-item">
+          <div class="d-label">평가손익</div>
+          <div class="d-value" style="color:${r.pnl>=0?'var(--gain)':'var(--loss)'}">${r.pnl>=0?'+':''}${fmtWon(r.pnl)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="d-label">매입금액</div>
+          <div class="d-value">${fmtWon(r.cost)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="d-label">평가금액</div>
+          <div class="d-value" style="color:var(--accent)">${fmtWon(r.eval)}</div>
+        </div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-track"><div class="bar-fill" style="width:${barW}%;background:${barColor};opacity:0.5;"></div></div>
+        <div class="bar-label">비중 ${(r.eval/raw.reduce((s,x)=>s+x.eval,0)*100).toFixed(1)}%</div>
+      </div>
+    `;
+    div.onclick = () => {
+      expandedIdx = expandedIdx === r.name ? null : r.name;
+      renderHoldings();
+    };
+    container.appendChild(div);
+  });
+}
+
+function renderChart() {
+  const sorted = [...raw].sort((a,b)=>b.pnlPct-a.pnlPct);
+  const max = Math.max(...sorted.map(r=>Math.abs(r.pnlPct)));
+  const container = document.getElementById('chart-bars');
+  container.innerHTML = '';
+
+  sorted.forEach(r => {
+    const w = (Math.abs(r.pnlPct)/max*100).toFixed(1);
+    const color = r.pnlPct >= 0 ? 'var(--gain)' : 'var(--loss)';
+    const shortName = r.name.replace(/액티브|커버드콜OTM|채권혼합|데일리/g,'').trim();
+    container.innerHTML += `
+      <div class="chart-row">
+        <div class="chart-name" title="${r.name}">${shortName}</div>
+        <div class="chart-bar-wrap">
+          <div class="chart-bar" style="width:${w}%;background:${color};opacity:0.7;color:${r.pnlPct>=0?'rgba(0,60,30,0.9)':'rgba(80,0,0,0.9)'}">
+            ${Math.abs(r.pnlPct)>2?Math.abs(r.pnlPct).toFixed(2)+'%':''}
+          </div>
+        </div>
+        <div class="chart-val" style="color:${color}">${r.pnlPct>=0?'+':''}${r.pnlPct.toFixed(2)}%</div>
+      </div>
+    `;
+  });
+}
+
+function setFilter(mode, btn) {
+  filterMode = mode;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  expandedIdx = null;
+  renderHoldings();
+}
+
+function setSort(key, btn) {
+  sortKey = key;
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHoldings();
+}
+
+const now = new Date();
+document.getElementById('update-time').textContent =
+  `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} 기준`;
+
+renderSummary();
+renderHoldings();
+renderChart();
+</script>
+</body>
+</html>
